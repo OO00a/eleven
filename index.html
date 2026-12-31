@@ -45,6 +45,8 @@ td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;font-s
 <script src="games/warcraft.js"></script>
 <script src="games/ring-toss.js"></script>
 <script src="games/pikagame.js"></script>
+<script src="games/vending.js"></script>
+<script src="games/volleyball.js"></script>
 <script src="apps/lunch.js"></script>
 <script src="apps/geo-plotter.js"></script>
 <script src="apps/tatex_tool.js"></script>
@@ -348,7 +350,7 @@ async function gameRoom(name) {
   const GM = window.Games || {}, g = name && GM[name];
   if (!g) {
     $('#app').innerHTML = `<div class="card"><h2>🎮 遊戲室</h2><div id="coinbox" style="font-size:1.1rem;margin-bottom:6px">${coinText()}</div>
-      <p class="mut">代幣取得方式：張貼文章 +3 枚、回覆他人的文章 +1 枚（不會因為刪文或智慧點而收回）；彈珠台滿排另有 5 枚獎勵。每個遊戲投 1 枚代幣才能玩。</p>
+      <p class="mut">代幣取得方式：張貼文章 +3 枚、回覆他人的文章 +1 枚（不會因為刪文或智慧點而收回）；彈珠台滿排另有 5 枚獎勵。小卷排球獲勝可得 5 枚。販賣機免代幣，其他遊戲投 1 枚代幣才能玩。</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px">${Object.entries(GM).map(([k, v]) =>
         `<a href="#game/${k}" style="display:block;padding:16px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--ink)"><div style="font-size:2rem">${v.icon}</div><b>${esc(v.name)}</b><div class="mut">${esc(v.desc)}</div></a>`).join('') || '<span class="mut">找不到遊戲檔案，請確認 games 資料夾（platformer.js、pinball.js）已和 index.html 一起上傳。</span>'}</div></div>`;
     return;
@@ -444,7 +446,7 @@ const KOPT = { throwOnError: false, trust: false, strict: 'ignore', maxExpand: 5
 function renderRich(el, text) {
   el.textContent = ''; let n = 0, last = 0;
   const re = /\$\$([\s\S]+?)\$\$|\$([^\n$]+?)\$/g, add = t => t && el.append(document.createTextNode(t));
-  for (let m; (m = re.exec(text)) && n < 500;) {
+  for (let m; (m = re.exec(text)) && n < 50;) {
     add(text.slice(last, m.index)); n++;
     const sp = document.createElement(m[1] ? 'div' : 'span'); el.append(sp);
     try { katex.render((m[1] ?? m[2]).replace(/▢/g, ''), sp, { ...KOPT, displayMode: !!m[1] }); } catch (e) { sp.textContent = m[0]; }
