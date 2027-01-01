@@ -1,7 +1,7 @@
 // 小卷沙灘排球 2 對 2：window.Games.volleyball
 (function(){
 const CSS="\n:host{display:block;--bg:#f6e4bc;--ink:#3b2416;box-sizing:border-box;}\n@media(prefers-color-scheme:dark){}\n\n.wrap{margin:0;background:var(--bg);color:var(--ink);font-family:\"PingFang TC\",\"Microsoft JhengHei\",sans-serif;text-align:center;padding:10px}\nh1{margin:4px 0 8px;font-size:24px}\ncanvas{width:100%;max-width:900px;border:4px solid #3b2416;border-radius:16px;display:block;margin:auto;touch-action:none}\nbutton{font:inherit;border:2px solid #3b2416;border-radius:12px;background:#ffd66b;color:#3b2416;padding:7px 14px;margin:3px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}\n#pad{display:flex;justify-content:center;flex-wrap:wrap}#pad button{min-width:68px;padding:14px}\np{font-size:13px;margin:6px}\nselect{font:inherit;border:2px solid #3b2416;border-radius:12px;background:#ffd66b;color:#3b2416;padding:6px;margin:3px}\n#exit,#again{display:none}\n.wrap.fs #stage{position:fixed;inset:0;z-index:9;background:#000;display:flex;align-items:center;justify-content:center}\n.wrap.fs canvas{width:min(100vw,177.7vh);width:min(100vw,177.7dvh);max-width:none;border:0;border-radius:0;margin:0}\n.wrap.fs #bar{display:none}\n.wrap.fs #pad{position:absolute;left:0;right:0;bottom:0;justify-content:flex-start;flex-wrap:nowrap;padding:8px calc(10px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px));pointer-events:none}\n.wrap.fs #pad button{pointer-events:auto;min-width:72px;min-height:56px;opacity:.45;font-size:18px}\n.wrap.fs #pad button:nth-child(3){margin-left:auto}\n.wrap.fs #exit{display:block;position:absolute;top:4px;left:50%;transform:translateX(-50%);opacity:.6;padding:4px 10px}\n.wrap.fs.over #again{display:block;position:absolute;top:55%;left:50%;transform:translateX(-50%);padding:12px 34px;font-size:20px}\n.wrap{border-radius:8px}";
-const HTML="\n<h1><img id=\"logo\" alt=\"金色小卷\" style=\"height:1.4em;vertical-align:middle\"> 小卷沙灘排球</h1>\n<div id=\"stage\"><canvas id=\"c\" width=\"800\" height=\"450\" aria-label=\"排球場\"></canvas>\n<div id=\"bar\"><label>時間 <select id=\"tod\"><option value=\"0\">早上</option><option value=\"1\">傍晚</option><option value=\"2\">夜間</option></select></label><button id=\"m1\">開始（1 代幣）</button></div>\n<div id=\"pad\"><button data-k=\"KeyA\">◀︎</button><button data-k=\"KeyD\">▶︎</button><button data-k=\"KeyW\">跳</button><button data-k=\"Space\">殺球／撲</button></div>\n<button id=\"exit\" aria-label=\"離開全螢幕\">✕</button><button id=\"again\">開始（1 代幣）</button></div>\n<p>A／D 或 ← → 移動，W 或 ↑ 跳，空白鍵：發球、空中殺球、移動中撲球。<br>每邊最多觸球三次，球飛出畫面左右即出界，先得 15 分獲勝。</p>\n";
+const HTML="\n<h1><img id=\"logo\" alt=\"金色小卷\" style=\"height:1.4em;vertical-align:middle\"> 小卷沙灘排球</h1>\n<div id=\"stage\"><canvas id=\"c\" width=\"800\" height=\"450\" aria-label=\"排球場\"></canvas>\n<div id=\"bar\"><label>場地 <select id=\"side\"><option value=\"0\">左</option><option value=\"1\">右</option></select></label><label>隊友 <select id=\"mate\"><option value=\"yellow\">小卷</option><option value=\"green\">碧卷</option><option value=\"pink\">雪卷</option><option value=\"cyan\">冰卷</option></select></label><label>時間 <select id=\"tod\"><option value=\"0\">早上</option><option value=\"1\">傍晚</option><option value=\"2\">夜間</option></select></label><button id=\"m1\">開始（1 代幣）</button></div>\n<div id=\"pad\"><button data-k=\"KeyA\">◀︎</button><button data-k=\"KeyD\">▶︎</button><button data-k=\"KeyW\">跳</button><button data-k=\"Space\">殺球／撲</button></div>\n<button id=\"exit\" aria-label=\"離開全螢幕\">✕</button><button id=\"again\">開始（1 代幣）</button></div>\n<p>A／D 或 ← → 移動，W 或 ↑ 跳，空白鍵：發球、空中殺球、移動中撲球。<br>每邊最多觸球三次，球飛出畫面左右即出界，先得 15 分獲勝。</p>\n";
 let stop=null;
 window.Games=window.Games||{};
 window.Games.volleyball={
@@ -28,7 +28,9 @@ let P,ball,score,state='menu',timer=0,server=0,ink=[],mute=false,ac,msg='';
 function beep(f,d=.08){if(mute)return;ac=ac||new AudioContext();const o=ac.createOscillator(),v=ac.createGain();o.type='triangle';o.frequency.value=f;v.gain.setValueAtTime(.15,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
 // 實力：金 > 黃 = 綠 > 粉 = 青
 const PRO={spd:8,r:72,err:14,lag:3,miss:.03},NORM={spd:7.8,r:71,err:18,lag:4,miss:.04},GOLD={spd:8.5,r:76,err:10,lag:2,miss:.015};
-function pickFoes(){foes=['green','pink','cyan'].sort(()=>Math.random()-.5).slice(0,2);foes.forEach((n,k)=>{SKIN[2+k]=POOL[n];STAT[2+k]=n==='green'?PRO:NORM})}
+let mate='yellow',flip=false;
+const colorOf=i=>i===1?mate:foes[i-2];
+function pickFoes(){foes=['yellow','green','pink','cyan'].filter(n=>n!==mate).sort(()=>Math.random()-.5).slice(0,2);SKIN[1]=POOL[mate];foes.forEach((n,k)=>SKIN[2+k]=POOL[n])}
 // 0=玩家 1=AI隊友 2,3=對手
 const STAT=[{spd:5.6,r:62},{spd:8,r:72,err:14,lag:3,miss:.03},{spd:7.8,r:71,err:18,lag:4,miss:.04},{spd:7.8,r:71,err:18,lag:4,miss:.04}];
 const team=i=>i<2?0:1,rnd=a=>(Math.random()-.5)*2*a,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -78,11 +80,11 @@ if(!attack&&land.t<20&&Math.abs(land.x-p.x)>45&&p.y>=FLOOR&&!p.dive&&!p.whiff){p
 else goal=tm?(land.x<600?700:500):(land.x<200?320:110)}
 if(p.wait>0){p.wait--;return}
 if(!p.dive){p.vx=clamp(goal-p.x,-s.spd,s.spd);if(jump&&p.y>=FLOOR){p.vy=-12;beep(330)}}}
-function step(){STAT[1]=C.night>.5?GOLD:PRO;
+function step(){[1,2,3].forEach(i=>{const c=colorOf(i);STAT[i]=c==='yellow'?(C.night>.5?GOLD:PRO):c==='green'?PRO:NORM});
 ink=ink.filter(d=>(d.x+=d.vx,d.y+=d.vy,d.vy+=.3,--d.t>0));
 if(state==='menu'||state==='over')return;
 if(state==='point'){if(--timer<=0)serve();return}
-const k={l:keys.KeyA||keys.ArrowLeft,r:keys.KeyD||keys.ArrowRight,j:keys.KeyW||keys.ArrowUp,s:keys.Space||keys.Enter},me=P[0],b=ball;
+const L=keys.KeyA||keys.ArrowLeft,R=keys.KeyD||keys.ArrowRight,k={l:flip?R:L,r:flip?L:R,j:keys.KeyW||keys.ArrowUp,s:keys.Space||keys.Enter},me=P[0],b=ball;
 if(state==='serve'){const s=server?2:0;if(server?--timer<=0:k.s){state='play';const tx=server?40+Math.random()*300:k.r?740:k.l?450:520+Math.random()*180;countTouch();lob(tx,70);b.side=server;P[s].pose='spike';P[s].act=18;P[s].cd=30;beep(500)}return}
 if(me.dive)me.dive--;else{me.vx=((k.r?1:0)-(k.l?1:0))*STAT[0].spd;const g0=me.y>=FLOOR;if(k.j&&g0){me.vy=-12;beep(330)}if(k.s&&g0&&me.vx){me.dive=26;me.vx*=1.9;me.vy=-4}}
 [1,2,3].forEach(i=>{if(P[i].dive)P[i].dive--;think(i)});
@@ -131,29 +133,33 @@ planes=planes.filter(q=>q.dir>0?q.x<815:q.x>-15)}
 // 早上的候鳥／雁群：一次最多一批，每輪 50% 不出現
 let flock=null,nextFlock=0;
 // 橫向的 V、M、W 隊形（尖端朝飛行方向），回傳第 r 隻的前後偏移
-const FORM=[r=>-Math.abs(r),r=>Math.abs(Math.abs(r)-2)-1,r=>1-Math.abs(Math.abs(r)-2)];
+const row=fx=>Array.from({length:9},(_,i)=>[fx(i-4)*13,(i-4)*11]);
+const Z=[[-34,-32],[0,-32],[34,-32],[17,-16],[0,0],[-17,16],[-34,32],[0,32],[34,32]];
+// 0橫V 1橫M 2橫W 3:Z 4:左右相反的Z
+const FORM=[row(r=>-Math.abs(r)),row(r=>Math.abs(Math.abs(r)-2)-1),row(r=>1-Math.abs(Math.abs(r)-2)),Z,Z.map(([x,y])=>[-x,y])];
+const SETS={'#fff':[0,3,4],'#14141a':[0,1,2]};
 function drawBirds(now,dt){
 if(C.day<.05){flock=null;nextFlock=0;return}
-if(!flock&&now>nextFlock){if(Math.random()<.5){nextFlock=now+15000}else{const dir=Math.random()<.5?1:-1,f=Math.random()*3|0;
-const col=Math.random()<.5?'#fff':'#14141a';
+if(!flock&&now>nextFlock){if(Math.random()<.5){nextFlock=now+15000}else{const dir=Math.random()<.5?1:-1;
+const col=Math.random()<.5?'#fff':'#14141a',f=SETS[col][Math.random()*3|0],k=col==='#fff'?1:.7;
 // 速度 18~26 像素／秒，每批 1 分鐘內離場；黑色雁子有七成機率飛到半途折返
 flock={dir,h:dir,x:dir>0?-5:805,y:75+Math.random()*90,v:18+Math.random()*8,f,change:now+8000,col,
 turn:col!=='#fff'&&Math.random()<.7?(dir>0?180+Math.random()*260:620-Math.random()*260):null,
-birds:Array.from({length:9},(_,i)=>({x:FORM[f](i-4)*13,size:12+Math.random()*4,p:Math.random()*6}))};}}
+k,birds:FORM[f].map(([x,y])=>({x,y,size:(12+Math.random()*4)*k,p:Math.random()*6}))};}}
 const F=flock;if(!F)return;
-if(now>F.change){F.f=(F.f+1+(Math.random()*2|0))%3;F.change=now+8000+Math.random()*6000}
+if(now>F.change){const next=SETS[F.col].filter(n=>n!==F.f);F.f=next[Math.random()*next.length|0];F.change=now+8000+Math.random()*6000}
 if(F.turn!==null&&(F.dir>0?F.x>=F.turn:F.x<=F.turn)){F.dir=-F.dir;F.turn=null}
 F.h+=Math.max(-dt*.7,Math.min(dt*.7,F.dir-F.h));F.x+=F.h*F.v*dt;g.globalAlpha=C.day;g.lineCap=g.lineJoin='round';
 const white=F.col==='#fff';
-F.birds.forEach((b,i)=>{b.x+=(FORM[F.f](i-4)*13-b.x)*Math.min(1,dt*.8);const x=F.x+F.h*b.x,y=F.y+(i-4)*11,w=b.size/2,up=Math.sin(now/140+b.p)*4;
-g.beginPath();g.moveTo(x-w,y-up);g.quadraticCurveTo(x-w/2,y-up/2-3,x,y);g.quadraticCurveTo(x+w/2,y-up/2-3,x+w,y-up);
-g.strokeStyle=white?'#1c4766':'rgba(255,255,255,.85)';g.lineWidth=4.6;g.stroke();g.strokeStyle=F.col;g.lineWidth=2.6;g.stroke();
-g.fillStyle=F.col;g.beginPath();g.ellipse(x,y+1,3.2,2,0,0,7);g.fill()});
+F.birds.forEach((b,i)=>{const to=FORM[F.f][i],e=Math.min(1,dt*.8);b.x+=(to[0]-b.x)*e;b.y+=(to[1]-b.y)*e;const x=F.x+F.h*b.x,y=F.y+b.y,w=b.size/2,up=Math.sin(now/140+b.p)*4*F.k;
+g.beginPath();g.moveTo(x-w,y-up);g.quadraticCurveTo(x-w/2,y-up/2-3*F.k,x,y);g.quadraticCurveTo(x+w/2,y-up/2-3*F.k,x+w,y-up);
+g.strokeStyle=white?'#1c4766':'rgba(255,255,255,.85)';g.lineWidth=4.6*F.k;g.stroke();g.strokeStyle=F.col;g.lineWidth=2.6*F.k;g.stroke();
+g.fillStyle=F.col;g.beginPath();g.ellipse(x,y+1,3.2*F.k,2*F.k,0,0,7);g.fill()});
 g.lineCap='butt';g.lineJoin='miter';g.globalAlpha=1;
 if(F.dir>0?F.x>870:F.x<-70){flock=null;nextFlock=now+6000}}
 function scene(){
 const now=performance.now(),dt=Math.min((now-clock)/1000,.1);clock=now;
-sel.disabled=state!=='menu'&&state!=='over';
+sel.disabled=state!=='menu'&&state!=='over';for(const id of['side','mate'])root.getElementById(id).disabled=sel.disabled;
 if(tod<phase)tod=Math.min(phase,tod+dt/FADE);
 const a=Math.floor(tod)%3,b=(a+1)%3,t=tod%1,w=[0,0,0];w[a]+=1-t;w[b]+=t;
 const mix=(x,y)=>x.map((v,i)=>v+(y[i]-v)*t),rgb=k=>'rgb('+mix(hex(PAL[a][k]),hex(PAL[b][k])).map(Math.round)+')';
@@ -202,24 +208,27 @@ g.lineWidth=2;g.strokeStyle='rgba(255,255,255,.6)';g.beginPath();curve(x=>shore(
 const crest=[348,355,362,359,353,347][f];g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=f<3?3:2;
 for(let k=0;k<6;k++){const x0=k*145-40+f*9;g.beginPath();g.moveTo(x0,crest+3);g.quadraticCurveTo(x0+22,crest-7,x0+45,crest);g.quadraticCurveTo(x0+68,crest+6,x0+92,crest+2);g.stroke()}
 g.lineCap='butt'}
-function drawBall(b){const R=19,gold=b.hot&&C.eve>.5,img=BALLS[gold?6:ballColor];g.save();g.translate(b.x,b.y);g.rotate(b.a);
+function drawBall(b){const R=19,gold=b.hot&&C.eve>.5,img=BALLS[gold?6:ballColor];g.save();g.translate(X(b.x),b.y);g.rotate(flip?-b.a:b.a);
 if(img.complete)g.drawImage(img,-R,-R,R*2,R*2);if(b.hot&&!gold){g.fillStyle='rgba(25,15,35,.45)';g.beginPath();g.arc(0,0,R,0,7);g.fill()}g.restore()}
 function text(s,x,y,n){g.font=`bold ${n}px sans-serif`;g.textAlign='center';g.lineWidth=6;g.strokeStyle='#3b2416';g.strokeText(s,x,y);g.fillStyle='#fff';g.fillText(s,x,y)}
+const NAMES={yellow:'小卷',cyan:'冰卷',pink:'雪卷',green:'碧卷'},nameOf=i=>i===0?'你':colorOf(i)==='yellow'&&C.night>.5?'金卷':NAMES[colorOf(i)];
+// 選右場地時只鏡射畫面與左右鍵，文字不鏡射
+const X=x=>flip?800-x:x;
 function sprite(p,i){const img=SKIN[i][p.pose];if(!img||!img.width)return;const h=p.pose==='dive'?74:104,w=h*img.width/img.height;
-g.fillStyle='#0003';g.beginPath();g.ellipse(p.x,FLOOR+6,36,7,0,0,7);g.fill();
-g.save();g.translate(p.x,p.y-h/2+6);if(p.pose==='dive')g.rotate(p.face*(24-p.dive)*.5);else if(p.pose==='run'||p.pose==='jump')g.scale(p.face,1);g.drawImage(img,-w/2,-h/2,w,h);const au=SKIN[4][p.pose];if(i===1&&C.night>0&&au){g.globalAlpha=C.night;g.shadowColor="#ffd54a";g.shadowBlur=14;g.drawImage(au,-w/2,-h/2,w,h)}g.restore();
-if(i<2)text(i?'小卷':'▼你',p.x,p.y-h-4,14)}
+g.fillStyle='#0003';g.beginPath();g.ellipse(X(p.x),FLOOR+6,36,7,0,0,7);g.fill();
+g.save();g.translate(X(p.x),p.y-h/2+6);const face=flip?-p.face:p.face;if(p.pose==='dive')g.rotate(face*(24-p.dive)*.5);else if(p.pose==='run'||p.pose==='jump')g.scale(face,1);g.drawImage(img,-w/2,-h/2,w,h);const au=SKIN[4][p.pose];if(i&&colorOf(i)==='yellow'&&C.night>0&&au){g.globalAlpha=C.night;g.shadowColor="#ffd54a";g.shadowBlur=14;g.drawImage(au,-w/2,-h/2,w,h)}g.restore();
+text(i?nameOf(i):'▼你',X(p.x),p.y-h-4,14)}
 function draw(){
 scene();
 sea(Math.floor(performance.now()/1000)%6);shade();
 g.fillStyle='#7a4a2a';g.fillRect(NET-5,TOP,10,FLOOR-TOP+8);g.strokeStyle='#fff';g.lineWidth=2;for(let y=TOP+8;y<360;y+=14){g.beginPath();g.moveTo(NET-9,y);g.lineTo(NET+9,y);g.stroke()}g.fillStyle='#e4572e';g.fillRect(NET-8,TOP-6,16,10);
-if(state==='menu'){[[0,150],[1,270],[2,440],[3,560]].forEach(([i,x])=>{const m=SKIN[i].win;if(m&&m.width)g.drawImage(m,x,230,100,100*m.height/m.width)});text('小卷沙灘排球 2 對 2',400,110,44);text('投 1 代幣開始，獲勝得 5 代幣',400,165,22);return}
+if(state==='menu'){[[0,150],[1,270],[2,440],[3,560]].forEach(([i,x])=>{const m=SKIN[i].win;if(m&&m.width){g.drawImage(m,flip?700-x:x,230,100,100*m.height/m.width);text(nameOf(i),X(x+50),222,16)}});text('小卷沙灘排球 2 對 2',400,110,44);text('投 1 代幣開始，獲勝得 5 代幣',400,165,22);return}
 P.forEach(sprite);
-const b=ball;if(b.y<-18)text('▲',b.x,28,24);drawBall(b);
-const inkHue=i=>i===0?'#f3d9a8':i===1?HUE.gold:HUE[foes[i-2]];ink.forEach(d=>{g.fillStyle=C.night>.5?inkHue(d.i):'#17121c';g.beginPath();g.arc(d.x,d.y,2+d.t/7,0,7);g.fill()});
-text(score[0],90,56,44);text(score[1],710,56,44);
-[0,1].forEach(t=>text('觸球 '+(b.side===t?Math.min(b.count,3):0)+'/3',t?710:90,84,16));
-if(state==='serve')text(server?'對手發球':'按「殺球」發球（← 短球 → 長球）',400,140,24);
+const b=ball;if(b.y<-18)text('▲',X(b.x),28,24);drawBall(b);
+const inkHue=i=>i===0?'#f3d9a8':colorOf(i)==='yellow'?HUE.gold:HUE[colorOf(i)];ink.forEach(d=>{g.fillStyle=C.night>.5?inkHue(d.i):'#17121c';g.beginPath();g.arc(X(d.x),d.y,2+d.t/7,0,7);g.fill()});
+text(score[0],X(90),56,44);text(score[1],X(710),56,44);
+[0,1].forEach(t=>text('觸球 '+(b.side===t?Math.min(b.count,3):0)+'/3',X(t?710:90),84,16));
+if(state==='serve')text(server?'對手發球':flip?'按「殺球」發球（→ 短球 ← 長球）':'按「殺球」發球（← 短球 → 長球）',400,140,24);
 if(state==='point')text(msg,400,140,30);
 if(state==='over'){text(timer?'對手獲勝！':'我方獲勝！',400,140,46);text('按「開始」再玩一次',400,185,20)}}
 const touchy=matchMedia('(pointer:coarse)'),land=matchMedia('(orientation:landscape)'),$id=i=>root.getElementById(i);let wantFs=false;
@@ -230,6 +239,9 @@ $id('exit').onclick=()=>{wantFs=false;layout();if(document.fullscreenElement)doc
 $id('stage').addEventListener('pointerup',()=>{if(wantFs)goFs()});
 land.addEventListener('change',layout);const iv=setInterval(layout,300);
 offs.push(()=>{clearInterval(iv);land.removeEventListener('change',layout);if(document.fullscreenElement)document.exitFullscreen()});
+const sideSel=$id('side'),mateSel=$id('mate');
+sideSel.onchange=()=>{flip=sideSel.value==='1';sideSel.blur()};
+mateSel.onchange=()=>{mate=mateSel.value;pickFoes();mateSel.blur()};
 let last=0,acc=0;
 function loop(t){acc+=Math.min(t-last,60);last=t;while(acc>=16.6){step();acc-=16.6}settle();draw();if(!dead)requestAnimationFrame(loop)}
 requestAnimationFrame(t=>{last=t;loop(t)});
